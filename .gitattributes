@@ -1,0 +1,3 @@
+# Linux-Zeilenenden für alles, was in Container wandert
+* text=auto eol=lf
+*.png binary

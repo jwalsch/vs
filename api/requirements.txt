@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+psycopg[binary]
+pyjwt
+pwdlib[argon2]
+python-multipart
+tzdata
