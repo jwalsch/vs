@@ -1,10 +1,15 @@
 from pwdlib import PasswordHash
 from sqlmodel import Session, select
 
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo 
+
 from .db import engine
-from .models import Room, User
+from .models import Room, User, Booking
 
 password_hash = PasswordHash.recommended()
+
+TZ = ZoneInfo("Europe/Berlin")
 
 USERS = [ 
     ("student1@campus.test", "Student Eins", "test123", "student"),
@@ -18,6 +23,9 @@ ROOMS = [
     ("C0.005", "C", 6, []),
 ]
 
+BOOKING = [
+    ("A1.101", "student1@campus.test", 1, time(10,0), time(12,0), "Lerngruppe 1")
+]
 
 def main() -> None:
     with Session(engine) as session:
@@ -30,6 +38,21 @@ def main() -> None:
                 session.add(Room(name=name, building=building,
                                  capacity=capacity, equipment=equipment))
         session.commit()
+
+        today = datetime.now(TZ).date()
+        for room_name, email, days, start, end, zweck in BOOKING:
+            room = session.exec(select(Room).where(Room.name == room_name)).one()
+            user = session.exec(select(User).where(User.email == email)).one()
+            day = today + timedelta(days=days)
+            start = datetime.combine(day,start,tzinfo=TZ)
+            end = datetime.combine(day,end, tzinfo=TZ)
+
+            busy = session.exec(select(Booking).where(Booking.room_id == room.id, Booking.status == "active", Booking.starts_at > end, Booking.ends_at >start)).first()
+
+            if not busy:
+                session.add(Booking(room_id = room.id, user_id = user.id, starts_at = start, ends_at = end, purpose = zweck))
+                session.commit()
+
     print("Testdaten angelegt")
 
 
